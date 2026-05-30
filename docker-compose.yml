@@ -1,0 +1,53 @@
+services:
+  app:
+    # Build the image from the local Dockerfile every time.
+    # When ready to publish to DockerHub, run:
+    #   docker build -t redgale7/redroom:latest . && docker push redgale7/redroom:latest
+    # Then switch back to the 'image' + 'pull_policy: always' lines below.
+    build: .
+    # image: redgale7/redroom:latest
+    # pull_policy: always
+    container_name: private-lobby
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - NODE_ENV=production
+
+      # ── Mail domain ─────────────────────────────────────────────────────────
+      # The domain your RedMail addresses end in (@redroom.dpdns.org).
+      - MAIL_DOMAIN=redroom.dpdns.org
+
+      # ── Admin secret ────────────────────────────────────────────────────────
+      # Protects /mail/admin/* routes. Generate a new one with:
+      #   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      - MAIL_ADMIN_SECRET=4a582a866e2133a79c54dbab0e5ffde78a0f11a7e2a7795e70fd403c6606e701
+
+      # ── External SMTP via Brevo (outbound) ──────────────────────────────────
+      # SMTP_USER  → the login shown on your Brevo SMTP & API settings page
+      #              (looks like  acfbbc001@smtp-brevo.com)
+      # SMTP_PASS  → the SMTP Key from that same page
+      #              (NOT your Brevo account password, NOT the API key)
+      # SMTP_FROM  → a sender address verified in Brevo
+      #              (Transactional → Senders, Domains & Dedicated IPs)
+      - SMTP_HOST=smtp-relay.brevo.com
+      - SMTP_PORT=587
+      - SMTP_USER=acfbbc001@smtp-brevo.com
+      - SMTP_PASS=BhGLK4kbMvntXW8p
+      - SMTP_FROM=noreply@redroom.dpdns.org
+
+      # ── Inbound webhook secret ───────────────────────────────────────────────
+      # Configure Brevo Inbound Parsing to POST to:
+      #   https://redroom.dpdns.org/mail/webhook/inbound?secret=<this value>
+      # Use a DIFFERENT secret from MAIL_ADMIN_SECRET for better separation.
+      - INBOUND_WEBHOOK_SECRET=4a582a866e2133a79c54dbab0e5ffde78a0f11a7e2a7795e70fd403c6606e701
+
+    volumes:
+      - ./mail-data:/app/mail-data   # persist accounts + emails across rebuilds
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

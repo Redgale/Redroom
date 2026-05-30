@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>REDMAIL</title>
+  <!-- Domain / SMTP config injected by server -->
+  <script src="/mail/config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-red:    #ff2244;
+      --neon-cyan:   #00f5ff;
+      --neon-green:  #00ff88;
+      --bg-deep:     #050508;
+      --bg-card:     #0a0a10;
+      --bg-panel:    #0f0f18;
+      --border-dim:  rgba(255,34,68,0.2);
+      --border-glow: rgba(255,34,68,0.7);
+      --text-primary:#e8e8f0;
+      --text-dim:    #5a5a7a;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Grid overlay */
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:
+        linear-gradient(rgba(255,34,68,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,34,68,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events:none; z-index:0;
+    }
+    /* Scanlines */
+    body::after {
+      content:''; position:fixed; inset:0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,0.08) 3px, rgba(0,0,0,0.08) 4px
+      );
+      pointer-events:none; z-index:100;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ══════════════════════════════════════════════════════
+       LOGIN SCREEN
+    ══════════════════════════════════════════════════════ */
+    #login-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      position: relative;
+      box-shadow:
+        0 0 0 1px rgba(255,34,68,0.05),
+        0 0 40px rgba(255,34,68,0.08),
+        0 0 80px rgba(0,0,0,0.8),
+        inset 0 1px 0 rgba(255,255,255,0.03);
+      animation: cardReveal 0.6s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes cardReveal {
+      from { opacity:0; transform:translateY(20px) scale(0.97); }
+      to   { opacity:1; transform:translateY(0) scale(1); }
+    }
+
+    .login-card::before, .login-card::after {
+      content:''; position:absolute;
+      width:12px; height:12px;
+      border-color:var(--neon-red); border-style:solid; z-index:2;
+    }
+    .login-card::before { top:-1px; left:-1px; border-width:2px 0 0 2px; }
+    .login-card::after  { bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
+
+    .lc-head {
+      padding: 24px 28px 18px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .lc-logo {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.4em;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .lc-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: var(--neon-red);
+      text-shadow: 0 0 30px rgba(255,34,68,0.5);
+    }
+    .lc-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      color: var(--text-dim);
+      margin-top: 5px;
+    }
+
+    .lc-body {
+      padding: 22px 28px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-group { display:flex; flex-direction:column; gap:5px; }
+    .field-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--text-dim);
+    }
+
+    input, textarea {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      padding: 11px 14px;
+      color: var(--text-primary);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      transition: all 0.2s;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, textarea:focus {
+      border-color: rgba(255,34,68,0.6);
+      box-shadow: 0 0 0 1px rgba(255,34,68,0.2), 0 0 20px rgba(255,34,68,0.07);
+      background: rgba(255,34,68,0.025);
+    }
+    input::placeholder, textarea::placeholder { color:var(--text-dim); font-size:14px; }
+    input:disabled { opacity:0.4; cursor:not-allowed; }
+
+    .btn-primary {
+      background: var(--neon-red);
+      color: white;
+      border: none;
+      border-radius: 2px;
+      padding: 13px 20px;
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 0 20px rgba(255,34,68,0.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 0 30px rgba(255,34,68,0.6), 0 4px 20px rgba(255,34,68,0.3);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      padding: 11px 18px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-ghost:hover {
+      border-color: rgba(255,34,68,0.4);
+      color: var(--text-primary);
+      background: rgba(255,34,68,0.04);
+    }
+
+    .btn-icon {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      color: var(--text-dim);
+      border-radius: 2px;
+      padding: 6px 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-icon:hover {
+      border-color: rgba(255,34,68,0.5);
+      color: var(--text-primary);
+      background: rgba(255,34,68,0.05);
+    }
+    .btn-icon.danger { color:var(--neon-red); border-color:rgba(255,34,68,0.35); }
+    .btn-icon.danger:hover { background:rgba(255,34,68,0.1); box-shadow:0 0 12px rgba(255,34,68,0.15); }
+    .btn-icon.accent { color:var(--neon-cyan); border-color:rgba(0,245,255,0.3); }
+    .btn-icon.accent:hover { background:rgba(0,245,255,0.05); border-color:rgba(0,245,255,0.5); }
+
+    .lc-err {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--neon-red);
+      min-height: 16px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ══════════════════════════════════════════════════════
+       MAIN APP
+    ══════════════════════════════════════════════════════ */
+    #mail-app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Top bar ──────────────────────────────────────────── */
+    .topbar {
+      height: 48px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 20px rgba(0,0,0,0.4);
+    }
+    .tb-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .tb-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      color: var(--neon-red);
+      text-shadow: 0 0 20px rgba(255,34,68,0.4);
+    }
+    .tb-secure {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--neon-cyan);
+    }
+    .tb-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 6px var(--neon-cyan);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+    @keyframes pulseDot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+    .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tb-email {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    /* ── Panels ───────────────────────────────────────────── */
+    .panels {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ──────────────────────────────────────────── */
+    .sidebar {
+      width: 172px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-dim);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 0 0;
+    }
+
+    .compose-btn {
+      margin: 0 12px 16px;
+      padding: 11px 14px;
+      background: var(--neon-red);
+      color: white;
+      border: none;
+      border-radius: 2px;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 0 20px rgba(255,34,68,0.3);
+      text-align: center;
+    }
+    .compose-btn:hover {
+      box-shadow: 0 0 30px rgba(255,34,68,0.6), 0 4px 16px rgba(255,34,68,0.25);
+      transform: translateY(-1px);
+    }
+
+    .nav-section-label {
+      padding: 0 16px 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--text-dim);
+      border-bottom: 1px solid rgba(255,34,68,0.07);
+      margin-bottom: 6px;
+    }
+
+    .nav-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--text-dim);
+      transition: all 0.18s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      border-left: 2px solid transparent;
+    }
+    .nav-item:hover { color:var(--text-primary); background:rgba(255,34,68,0.04); }
+    .nav-item.active {
+      color: var(--text-primary);
+      background: rgba(255,34,68,0.06);
+      border-left-color: var(--neon-red);
+    }
+    .nav-item .nav-icon { font-size: 13px; opacity: 0.7; }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--neon-red);
+      color: white;
+      font-family: 'Orbitron', monospace;
+      font-size: 8px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 2px;
+      min-width: 18px;
+      text-align: center;
+      box-shadow: 0 0 8px rgba(255,34,68,0.5);
+    }
+
+    .sb-spacer { flex: 1; }
+    .sb-version {
+      padding: 12px 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: rgba(90,90,122,0.4);
+      border-top: 1px solid rgba(255,34,68,0.07);
+    }
+
+    /* ── Email list panel ─────────────────────────────────── */
+    .email-list-panel {
+      width: 280px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border-dim);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .list-header {
+      padding: 12px 16px 10px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--neon-red);
+      border-bottom: 1px solid rgba(255,34,68,0.1);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .list-header-count {
+      margin-left: auto;
+      font-size: 9px;
+      color: var(--text-dim);
+    }
+
+    #email-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+    #email-list::-webkit-scrollbar { width: 3px; }
+    #email-list::-webkit-scrollbar-thumb { background: var(--border-dim); }
+
+    .email-item {
+      padding: 12px 14px 11px;
+      border-bottom: 1px solid rgba(255,34,68,0.06);
+      cursor: pointer;
+      transition: all 0.15s;
+      border-left: 2px solid transparent;
+      position: relative;
+      animation: itemSlide 0.3s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes itemSlide {
+      from { opacity:0; transform:translateX(-6px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    .email-item:hover   { background:rgba(255,34,68,0.04); border-left-color:rgba(255,34,68,0.35); }
+    .email-item.active  { background:rgba(255,34,68,0.07); border-left-color:var(--neon-red); }
+    .email-item.unread  { background:rgba(255,34,68,0.025); }
+
+    .ei-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .ei-from {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .email-item.unread .ei-from { color: var(--neon-cyan); }
+    .ei-unread-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--neon-red);
+      box-shadow: 0 0 5px rgba(255,34,68,0.7);
+      flex-shrink: 0;
+    }
+    .ei-time {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .ei-subject {
+      font-size: 13px;
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    .email-item.unread .ei-subject {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* External badge on list rows */
+    .ei-ext {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 7px;
+      letter-spacing: 0.1em;
+      color: var(--neon-cyan);
+      border: 1px solid rgba(0,245,255,0.3);
+      padding: 0 3px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .list-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--text-dim);
+      gap: 8px;
+    }
+    .list-empty-icon { font-size: 28px; opacity: 0.15; }
+    .list-loading {
+      padding: 30px 16px;
+      text-align: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--text-dim);
+      animation: vcPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes vcPulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ── Detail panel ─────────────────────────────────────── */
+    .detail-panel {
+      flex: 1;
+      background: var(--bg-card);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .detail-panel::-webkit-scrollbar { width: 3px; }
+    .detail-panel::-webkit-scrollbar-thumb { background: var(--border-dim); }
+
+    /* Empty state */
+    .detail-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      height: 100%;
+      color: var(--text-dim);
+      font-family: 'Share Tech Mono', monospace;
+      animation: cardReveal 0.4s ease both;
+    }
+    .de-icon { font-size: 52px; opacity: 0.08; margin-bottom: 18px; }
+    .de-text  { font-size: 13px; letter-spacing: 0.35em; margin-bottom: 6px; }
+    .de-sub   { font-size: 10px; opacity: 0.5; letter-spacing: 0.15em; }
+
+    /* Email detail view */
+    .detail-view {
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      animation: cardReveal 0.35s ease both;
+    }
+
+    .dv-subject {
+      font-family: 'Orbitron', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .dv-meta {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dv-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .dv-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      color: var(--text-dim);
+      width: 44px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+    .dv-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--neon-cyan);
+      word-break: break-all;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dv-val.date { color: var(--text-dim); }
+
+    /* Badge shown on external messages in detail view */
+    .ext-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 0.15em;
+      color: var(--neon-cyan);
+      background: rgba(0,245,255,0.08);
+      border: 1px solid rgba(0,245,255,0.3);
+      padding: 1px 6px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dv-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .dv-body {
+      flex: 1;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      padding: 18px 20px;
+      font-size: 15px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-primary);
+      min-height: 120px;
+    }
+
+    .dv-expiry {
+      margin-top: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Compose view */
+    .compose-view {
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      animation: cardReveal 0.35s ease both;
+    }
+
+    .cv-header {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      color: var(--neon-red);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cv-header::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-dim);
+    }
+
+    .cv-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      flex: 1;
+    }
+
+    .cv-body-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .cv-body-group textarea {
+      flex: 1;
+      resize: none;
+      min-height: 200px;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .cv-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+
+    .cv-status {
+      margin-top: 10px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      min-height: 18px;
+      animation: cardReveal 0.2s ease both;
+    }
+    .cv-status.error   { color: var(--neon-red); }
+    .cv-status.success { color: var(--neon-green); }
+
+    /* Address type indicator below TO field */
+    .to-indicator {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      min-height: 14px;
+      margin-top: 3px;
+      transition: color 0.2s;
+    }
+
+    /* ── Responsive (compact) ─────────────────────────────── */
+    @media (max-width: 780px) {
+      .sidebar { width: 44px; }
+      .compose-btn { margin: 0 4px 10px; padding: 10px 4px; font-size: 14px; letter-spacing: 0; }
+      .nav-item { padding: 10px; justify-content: center; }
+      .nav-item .nav-text { display: none; }
+      .nav-badge { position: absolute; top: 6px; right: 4px; }
+      .nav-section-label { display: none; }
+      .sb-version { display: none; }
+      .email-list-panel { width: 240px; }
+      .tb-email { display: none; }
+    }
+    @media (max-width: 580px) {
+      .email-list-panel { width: 200px; }
+      .detail-view, .compose-view { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ╔══════════════════════════════╗ -->
+  <!-- ║       LOGIN SCREEN           ║ -->
+  <!-- ╚══════════════════════════════╝ -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="lc-head">
+        <div class="lc-logo">// INTERNAL + EXTERNAL MAIL //</div>
+        <div class="lc-title">REDMAIL</div>
+        <div class="lc-sub">ENCRYPTED · PRIVATE · SECURE</div>
+      </div>
+      <div class="lc-body">
+        <div class="field-group">
+          <div class="field-label">USERNAME</div>
+          <input id="l-user" type="text" placeholder="your username" autocomplete="username"
+                 onkeydown="if(event.key==='Enter') document.getElementById('l-pass').focus()"/>
+        </div>
+        <div class="field-group">
+          <div class="field-label">PASSWORD</div>
+          <input id="l-pass" type="password" placeholder="••••••••••••"
+                 onkeydown="if(event.key==='Enter') login()"/>
+        </div>
+        <div class="lc-err" id="l-err"></div>
+        <button class="btn-primary" id="l-btn" onclick="login()">ACCESS MAILBOX</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════╗ -->
+  <!-- ║         MAIL APP             ║ -->
+  <!-- ╚══════════════════════════════╝ -->
+  <div id="mail-app" class="hidden">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="tb-logo">REDMAIL</div>
+        <div class="tb-secure">
+          <div class="tb-dot"></div>
+          ENCRYPTED
+        </div>
+      </div>
+      <div class="tb-right">
+        <span class="tb-email" id="topbar-email"></span>
+        <button class="btn-icon danger" onclick="logout()">⏻ SIGN OUT</button>
+      </div>
+    </div>
+
+    <!-- Main panels -->
+    <div class="panels">
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <button class="compose-btn" onclick="openCompose()">+ COMPOSE</button>
+        <div class="nav-section-label">FOLDERS</div>
+        <div class="nav-item" id="nav-inbox" onclick="openFolder('inbox')">
+          <span class="nav-icon">✉</span>
+          <span class="nav-text">INBOX</span>
+          <span class="nav-badge hidden" id="inbox-badge">0</span>
+        </div>
+        <div class="nav-item" id="nav-sent" onclick="openFolder('sent')">
+          <span class="nav-icon">↗</span>
+          <span class="nav-text">SENT</span>
+        </div>
+        <div class="sb-spacer"></div>
+        <div class="sb-version">REDMAIL v2.0</div>
+      </div>
+
+      <!-- Email list -->
+      <div class="email-list-panel">
+        <div class="list-header">
+          <span id="list-header-text">INBOX</span>
+          <span class="list-header-count" id="list-header-count"></span>
+        </div>
+        <div id="email-list"></div>
+      </div>
+
+      <!-- Detail / Compose -->
+      <div class="detail-panel" id="detail-panel">
+        <!-- Filled dynamically -->
+      </div>
+
+    </div><!-- /panels -->
+  </div><!-- /mail-app -->
+
+  <script>
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  CONFIG (injected via /mail/config.js loaded in <head>)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const MAIL_DOMAIN_FE  = window.REDMAIL_DOMAIN     || 'redroom.dpdns.org';
+  const SMTP_ENABLED    = window.REDMAIL_SMTP_ENABLED !== false; // default true until proven false
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  STATE
+  // ═══════════════════════════════════════════════════════════════════════════
+  let token      = localStorage.getItem('rm_token');
+  let me         = null;         // { username, email }
+  let folder     = 'inbox';
+  let emailList  = [];
+  let activeId   = null;
+  let refreshTmr = null;
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  API HELPER
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function api(url, method = 'GET', body = null) {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json' }
+    };
+    if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+    if (body !== null) opts.body = JSON.stringify(body);
+    const r    = await fetch(url, opts);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Request failed (' + r.status + ')');
+    return data;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  BOOTSTRAP
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function init() {
+    if (!token) return showLogin();
+    try {
+      me = await api('/mail/api/me');
+      showApp();
+      await openFolder('inbox');
+    } catch {
+      localStorage.removeItem('rm_token');
+      token = null;
+      showLogin();
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  AUTH
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function login() {
+    const username = q('#l-user').value.trim();
+    const password = q('#l-pass').value;
+    const errEl    = q('#l-err');
+    errEl.textContent = '';
+    if (!username || !password) { errEl.textContent = '// Enter credentials'; return; }
+
+    const btn = q('#l-btn');
+    btn.disabled    = true;
+    btn.textContent = 'CONNECTING...';
+
+    try {
+      const data = await (await fetch('/mail/api/login', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ username, password })
+      })).json();
+      if (data.error) throw new Error(data.error);
+      token = data.token;
+      me    = { username: data.username, email: data.email };
+      localStorage.setItem('rm_token', token);
+      showApp();
+      openFolder('inbox');
+    } catch (err) {
+      errEl.textContent = '// ' + err.message;
+      btn.disabled    = false;
+      btn.textContent = 'ACCESS MAILBOX';
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('rm_token');
+    token = null; me = null;
+    if (refreshTmr) clearInterval(refreshTmr);
+    refreshTmr = null;
+    showLogin();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  VIEWS
+  // ═══════════════════════════════════════════════════════════════════════════
+  function showLogin() {
+    q('#login-screen').classList.remove('hidden');
+    q('#mail-app').classList.add('hidden');
+  }
+
+  function showApp() {
+    q('#login-screen').classList.add('hidden');
+    q('#mail-app').classList.remove('hidden');
+    q('#topbar-email').textContent = me.email;
+    renderEmptyDetail();
+    if (refreshTmr) clearInterval(refreshTmr);
+    refreshTmr = setInterval(() => {
+      if (folder === 'inbox') openFolder('inbox', true);
+    }, 30000);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  FOLDER LOADING
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function openFolder(f, silent = false) {
+    folder = f;
+
+    q('#nav-inbox').classList.toggle('active', f === 'inbox');
+    q('#nav-sent').classList.toggle('active',  f === 'sent');
+    q('#list-header-text').textContent = f.toUpperCase();
+
+    if (!silent) {
+      q('#email-list').innerHTML = '<div class="list-loading">LOADING...</div>';
+      if (!activeId) renderEmptyDetail();
+    }
+
+    try {
+      emailList = await api('/mail/api/' + f);
+      renderList();
+    } catch (err) {
+      q('#email-list').innerHTML =
+        '<div class="list-empty"><div class="list-empty-icon">⚠</div>' + esc(err.message) + '</div>';
+    }
+  }
+
+  function renderList() {
+    const list = q('#email-list');
+
+    q('#list-header-count').textContent = emailList.length ? `(${emailList.length})` : '';
+
+    if (!emailList.length) {
+      list.innerHTML = `<div class="list-empty">
+        <div class="list-empty-icon">✉</div>
+        <span>// NO MESSAGES //</span>
+      </div>`;
+      updateBadge(0);
+      return;
+    }
+
+    list.innerHTML = emailList.map((e, i) => {
+      const isUnread  = folder === 'inbox' && !e.read;
+      const contact   = folder === 'inbox' ? e.from : e.to;
+      const isActive  = e.id === activeId;
+      const extTag    = e.external ? '<span class="ei-ext">EXT</span>' : '';
+      return `<div class="email-item${isUnread?' unread':''}${isActive?' active':''}"
+                   style="animation-delay:${i * 0.04}s"
+                   onclick="openEmail('${esc(e.id)}')">
+        <div class="ei-top">
+          ${isUnread ? '<div class="ei-unread-dot"></div>' : ''}
+          <span class="ei-from">${esc(shortAddr(contact))}</span>
+          ${extTag}
+          <span class="ei-time">${relTime(e.timestamp)}</span>
+        </div>
+        <div class="ei-subject">${esc(e.subject)}</div>
+      </div>`;
+    }).join('');
+
+    if (folder === 'inbox') {
+      updateBadge(emailList.filter(e => !e.read).length);
+    }
+  }
+
+  function updateBadge(n) {
+    const badge = q('#inbox-badge');
+    badge.textContent = n;
+    badge.classList.toggle('hidden', n === 0);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  EMAIL DETAIL
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function openEmail(id) {
+    activeId = id;
+    renderList();
+
+    q('#detail-panel').innerHTML = '<div class="detail-view"><div class="list-loading">LOADING...</div></div>';
+
+    try {
+      const email = await api(`/mail/api/email/${folder}/${id}`);
+
+      const local = emailList.find(e => e.id === id);
+      if (local && folder === 'inbox' && !local.read) {
+        local.read = true;
+        renderList();
+      }
+
+      const daysLeft  = Math.ceil((email.timestamp + 3*86400000 - Date.now()) / 86400000);
+      const expiryClr = daysLeft <= 1 ? 'var(--neon-red)'
+                      : daysLeft <= 2 ? '#ff8844'
+                      :                 'var(--text-dim)';
+      const extBadge  = email.external
+        ? '<span class="ext-badge">⚡ EXTERNAL</span>'
+        : '';
+
+      q('#detail-panel').innerHTML = `
+        <div class="detail-view">
+          <div class="dv-subject">${esc(email.subject)}</div>
+          <div class="dv-meta">
+            <div class="dv-row">
+              <span class="dv-label">FROM</span>
+              <span class="dv-val">${esc(email.from)}${extBadge}</span>
+            </div>
+            <div class="dv-row">
+              <span class="dv-label">TO</span>
+              <span class="dv-val">${esc(email.to)}${email.external && folder==='sent' ? extBadge : ''}</span>
+            </div>
+            <div class="dv-row">
+              <span class="dv-label">DATE</span>
+              <span class="dv-val date">${fmtDate(email.timestamp)}</span>
+            </div>
+          </div>
+          <div class="dv-actions">
+            ${folder === 'inbox'
+              ? `<button class="btn-icon accent"
+                   data-from="${esc(email.from)}"
+                   data-subj="${esc(email.subject)}"
+                   onclick="replyFrom(this)">↩ REPLY</button>`
+              : ''}
+            <button class="btn-icon danger" onclick="deleteEmail('${esc(id)}')">✕ DELETE</button>
+          </div>
+          <div class="dv-body">${esc(email.body)}</div>
+          <div class="dv-expiry" style="color:${expiryClr}">
+            ⏱ Auto-deletes in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}
+          </div>
+        </div>`;
+    } catch (err) {
+      q('#detail-panel').innerHTML =
+        `<div class="detail-view"><div class="cv-status error">// ${esc(err.message)}</div></div>`;
+    }
+  }
+
+  async function deleteEmail(id) {
+    if (!confirm('Delete this message permanently?')) return;
+    try {
+      await api(`/mail/api/email/${folder}/${id}`, 'DELETE');
+      activeId = null;
+      renderEmptyDetail();
+      await openFolder(folder, true);
+    } catch (err) { alert(err.message); }
+  }
+
+  function replyFrom(btn) {
+    const from    = btn.dataset.from;
+    const subject = btn.dataset.subj;
+    openCompose(from, subject.startsWith('Re: ') ? subject : 'Re: ' + subject);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  COMPOSE
+  // ═══════════════════════════════════════════════════════════════════════════
+  function openCompose(to = '', subject = '') {
+    activeId = null;
+    renderList();
+
+    const placeholder = `user, user@${MAIL_DOMAIN_FE}, or external@gmail.com`;
+
+    q('#detail-panel').innerHTML = `
+      <div class="compose-view">
+        <div class="cv-header">// NEW MESSAGE</div>
+        <div class="cv-fields">
+          <div class="field-group">
+            <div class="field-label">TO</div>
+            <input id="c-to" value="${esc(to)}" placeholder="${esc(placeholder)}"
+                   autocomplete="off" oninput="updateToIndicator()"/>
+            <div id="c-to-indicator" class="to-indicator"></div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">SUBJECT</div>
+            <input id="c-subj" value="${esc(subject)}" placeholder="Subject..." autocomplete="off"/>
+          </div>
+          <div class="field-group cv-body-group">
+            <div class="field-label">MESSAGE</div>
+            <textarea id="c-body" placeholder="Your message..."></textarea>
+          </div>
+        </div>
+        <div class="cv-actions">
+          <button class="btn-primary" id="c-send" onclick="sendEmail()">▶ TRANSMIT</button>
+          <button class="btn-ghost" onclick="renderEmptyDetail()">CANCEL</button>
+        </div>
+        <div id="cv-status" class="cv-status"></div>
+      </div>`;
+
+    // Update indicator if address was pre-filled (e.g. from Reply)
+    updateToIndicator();
+    if (to) q('#c-body').focus(); else q('#c-to').focus();
+  }
+
+  /** Show whether the TO address is internal or external */
+  function updateToIndicator() {
+    const val = (q('#c-to')?.value || '').trim();
+    const ind = q('#c-to-indicator');
+    if (!ind) return;
+    if (!val) { ind.textContent = ''; return; }
+
+    const hasAt = val.includes('@');
+    const isExt = hasAt && !val.toLowerCase().endsWith('@' + MAIL_DOMAIN_FE.toLowerCase());
+
+    if (isExt) {
+      if (window.REDMAIL_SMTP_ENABLED) {
+        ind.textContent = '⚡ EXTERNAL — will be sent via internet';
+        ind.style.color = 'var(--neon-cyan)';
+      } else {
+        ind.textContent = '⚠ EXTERNAL — SMTP not configured, contact admin';
+        ind.style.color = 'var(--neon-red)';
+      }
+    } else {
+      ind.textContent = '🔒 INTERNAL — encrypted local delivery';
+      ind.style.color = 'var(--neon-green)';
+    }
+  }
+
+  async function sendEmail() {
+    const to       = q('#c-to')?.value.trim();
+    const subject  = q('#c-subj')?.value.trim();
+    const body     = q('#c-body')?.value.trim();
+    const statusEl = q('#cv-status');
+
+    if (!to || !subject || !body) {
+      statusEl.textContent = '// All fields are required';
+      statusEl.className   = 'cv-status error';
+      return;
+    }
+
+    const btn = q('#c-send');
+    btn.disabled    = true;
+    btn.textContent = 'TRANSMITTING...';
+    statusEl.textContent = '';
+
+    try {
+      await api('/mail/api/send', 'POST', { to, subject, body });
+      statusEl.textContent = '✓ Message transmitted successfully';
+      statusEl.className   = 'cv-status success';
+      setTimeout(() => {
+        renderEmptyDetail();
+        openFolder('sent');
+      }, 1400);
+    } catch (err) {
+      statusEl.textContent = '// ' + err.message;
+      statusEl.className   = 'cv-status error';
+      btn.disabled    = false;
+      btn.textContent = '▶ TRANSMIT';
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  EMPTY STATE
+  // ═══════════════════════════════════════════════════════════════════════════
+  function renderEmptyDetail() {
+    q('#detail-panel').innerHTML = `
+      <div class="detail-empty">
+        <div class="de-icon">✉</div>
+        <div class="de-text">NO MESSAGE SELECTED</div>
+        <div class="de-sub">// choose a message or compose a new one</div>
+      </div>`;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  UTILITIES
+  // ═══════════════════════════════════════════════════════════════════════════
+  function q(sel)     { return document.querySelector(sel); }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+      .replace(/'/g,'&#39;');
+  }
+
+  function shortAddr(addr) {
+    return addr || '';
+  }
+
+  function relTime(ts) {
+    const diff = Date.now() - ts;
+    if (diff < 60e3)    return 'now';
+    if (diff < 3600e3)  return Math.floor(diff/60e3) + 'm';
+    if (diff < 86400e3) return Math.floor(diff/3600e3) + 'h';
+    return Math.floor(diff/86400e3) + 'd';
+  }
+
+  function fmtDate(ts) {
+    return new Date(ts).toLocaleString('en', {
+      year:'numeric', month:'short', day:'numeric',
+      hour:'2-digit', minute:'2-digit'
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  START
+  // ═══════════════════════════════════════════════════════════════════════════
+  document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
