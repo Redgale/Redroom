@@ -16,7 +16,7 @@ services:
 
       # ── Mail domain ─────────────────────────────────────────────────────────
       # The domain your RedMail addresses end in (@redroom.dpdns.org).
-      - MAIL_DOMAIN=redroom.dpdns.org
+      - MAIL_DOMAIN=mail.redroom.dpdns.org
 
       # ── Admin secret ────────────────────────────────────────────────────────
       # Protects /mail/admin/* routes. Generate a new one with:
